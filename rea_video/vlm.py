@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from .classify import LABELS
 from .util import LOG, write_json
@@ -32,7 +33,7 @@ class VLMConfig:
     api_key: str
     models: list[str]
     timeout: float = 180.0
-    media: str = "both"
+    media: Literal["both", "video", "frames"] = "both"
 
     @classmethod
     def from_env(cls) -> "VLMConfig | None":
@@ -45,9 +46,14 @@ class VLMConfig:
             if not (base and key and models):
                 continue
             if cfg is None:
+                match os.getenv("REA_VLM_MEDIA", "both"):
+                    case "both" | "video" | "frames" as media:
+                        pass
+                    case other:
+                        raise ValueError(f"REA_VLM_MEDIA={other!r}: use both / video / frames")
                 cfg = cls(base_url=base, api_key=key, models=models,
                           timeout=float(os.getenv("REA_VLM_TIMEOUT", os.getenv("VIDEO_ANALYSIS_TIMEOUT_SECONDS", "180"))),
-                          media=os.getenv("REA_VLM_MEDIA", "both"))
+                          media=media)
             elif prefix != "REA_VLM" and base == cfg.base_url and key == cfg.api_key:
                 cfg.models += [m for m in models if m not in cfg.models]
         return cfg
