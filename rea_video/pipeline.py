@@ -106,12 +106,8 @@ def decompose(video: str | Path, out_dir: str | Path, *, use_vlm: bool = False, 
 
     shot_records: list[dict] = []
     template_frames: list[np.ndarray] = []
-    samples_by_shot = {}
-    for s in shots:
-        smp = collect_samples(str(video), info, s)
-        samples_by_shot[s.index] = smp
-        if smp.frames:
-            template_frames.extend([smp.frames[0], smp.frames[-1]])
+    for s in shots[:30]:  # first + last frame of each shot only; full samples are decoded one shot at a time below
+        template_frames.extend(collect_samples(str(video), info, s, n_frames=2, n_motion=0).frames)
     template = persistent_template(template_frames[:60]) if len(shots) >= 2 else {"frozen_ratio": 0.0, "boxes": []}
 
     from .packaging import clean_region
@@ -119,7 +115,7 @@ def decompose(video: str | Path, out_dir: str | Path, *, use_vlm: bool = False, 
     still_pool = ThreadPoolExecutor(max_workers=4)
     stills = []
     for s in shots:
-        smp = samples_by_shot[s.index]
+        smp = collect_samples(str(video), info, s)
         crop = clean_region(pack["stickers"], s.start, s.end) if pack else None
         # a film / TV clip letterboxed into the frame: black bars read as flat, frozen, few-colour "rendered" pixels,
         # so the picture is measured inside its box

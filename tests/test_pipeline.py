@@ -141,3 +141,23 @@ def test_english_report_has_no_chinese(media, tmp_path):
         assert again["shots"][0]["base"]["label_zh"] == "静帧停留"
     finally:
         set_lang("zh")
+
+
+def test_decompose_holds_one_shot_of_frames(media, tmp_path, monkeypatch):
+    import gc
+    import weakref
+
+    from rea_video import pipeline
+    real, refs, peak = pipeline.collect_samples, [], [0]
+
+    def spy(*a, **k):
+        smp = real(*a, **k)
+        if len(smp.frames) > 2:
+            gc.collect()
+            refs.append(weakref.ref(smp))  # ShotSamples is an unhashable dataclass: no WeakSet
+            peak[0] = max(peak[0], sum(r() is not None for r in refs))
+        return smp
+
+    monkeypatch.setattr(pipeline, "collect_samples", spy)
+    decompose(media["edit"], tmp_path / "o", use_vlm=False, ocr=False, stems=False)
+    assert peak[0] <= 2
