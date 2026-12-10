@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .classify import LABEL_ZH, LABELS, top
 from .i18n import T, semi
-from .util import OCR_LANGS
+from .util import OCR_LANGS, write_json
 
 PREF_KEYS = {
     "engine": "复刻计划默认的视频引擎（decompose / remake-plan 的 --engine）",
@@ -49,8 +49,7 @@ def load_prefs() -> dict:
 
 
 def _save_prefs(prefs: dict) -> None:
-    home().mkdir(parents=True, exist_ok=True)
-    (home() / "prefs.json").write_text(json.dumps(prefs, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(home() / "prefs.json", prefs)
 
 
 def set_pref(key: str, value: str | None) -> dict:

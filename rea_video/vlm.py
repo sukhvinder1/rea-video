@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .classify import LABELS
-from .util import LOG
+from .util import LOG, write_json
 
 
 @dataclass
@@ -162,7 +162,10 @@ class VLMClient:
             h.update(hashlib.sha1(p.read_bytes()).digest())
         key = h.hexdigest()
         if self.cache_dir and (self.cache_dir / f"{key}.json").is_file():
-            return json.loads((self.cache_dir / f"{key}.json").read_text(encoding="utf-8"))
+            try:
+                return json.loads((self.cache_dir / f"{key}.json").read_text(encoding="utf-8"))
+            except ValueError:
+                pass  # unreadable cache file is a miss
         if self.gave_up:
             raise RuntimeError("VLM skipped: service failed on every model for earlier requests")
         content = [{"type": "image_url", "image_url": {"url": _data_uri(p, mime)}} for p, mime in media]
@@ -177,7 +180,7 @@ class VLMClient:
                     out["_model"] = model
                     out["_seconds"] = round(time.time() - t, 1)
                     if self.cache_dir:
-                        (self.cache_dir / f"{key}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+                        write_json(self.cache_dir / f"{key}.json", out)
                     self.dead_requests = 0
                     with self._lock:  # shots run in a thread pool
                         if model in self.models and self.models[0] != model:
