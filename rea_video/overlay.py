@@ -7,16 +7,13 @@
 3. Persistent template: regions frozen across *all* shots (layout skins, watermarks)."""
 from __future__ import annotations
 
-import hashlib
 import os
-import urllib.request
-import uuid
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from .util import LOG, OCR_LANGS
+from .util import LOG, OCR_LANGS, fetch_verified
 
 # Recognition models for languages other than the bundled Chinese/English one. Detection stays the bundled
 # model, which finds Japanese text lines fine; only the recognizer's character set has to change. The ONNX
@@ -37,14 +34,6 @@ def ocr_lang() -> str:
     return lang
 
 
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
 def rec_model(lang: str) -> Path:
     """Path of the recognition model for `lang`: $REA_OCR_REC_MODEL if set, else downloaded once and cached
     in $REA_VIDEO_MODELS next to the stem model."""
@@ -54,20 +43,7 @@ def rec_model(lang: str) -> Path:
     from .stems import models_dir
 
     name, url, sha = _REC_MODELS[lang]
-    p = models_dir() / name
-    if p.is_file() and _sha256(p) == sha:
-        return p
-    p.parent.mkdir(parents=True, exist_ok=True)
-    LOG.info("downloading OCR model %s -> %s", name, p)
-    tmp = p.with_name(f"{p.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.part")
-    try:
-        urllib.request.urlretrieve(url, tmp)
-        if _sha256(tmp) != sha:
-            raise OSError(f"checksum mismatch for {name}")
-        tmp.replace(p)
-    finally:
-        tmp.unlink(missing_ok=True)
-    return p
+    return fetch_verified(url, models_dir() / name, sha)
 
 
 def get_ocr():

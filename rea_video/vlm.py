@@ -21,9 +21,10 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from .classify import LABELS
-from .util import LOG
+from .util import LOG, write_json
 
 
 @dataclass
@@ -32,7 +33,7 @@ class VLMConfig:
     api_key: str
     models: list[str]
     timeout: float = 180.0
-    media: str = "both"
+    media: Literal["both", "video", "frames"] = "both"
 
     @classmethod
     def from_env(cls) -> "VLMConfig | None":
@@ -45,9 +46,14 @@ class VLMConfig:
             if not (base and key and models):
                 continue
             if cfg is None:
+                match os.getenv("REA_VLM_MEDIA", "both"):
+                    case "both" | "video" | "frames" as media:
+                        pass
+                    case other:
+                        raise ValueError(f"REA_VLM_MEDIA={other!r}: use both / video / frames")
                 cfg = cls(base_url=base, api_key=key, models=models,
                           timeout=float(os.getenv("REA_VLM_TIMEOUT", os.getenv("VIDEO_ANALYSIS_TIMEOUT_SECONDS", "180"))),
-                          media=os.getenv("REA_VLM_MEDIA", "both"))
+                          media=media)
             elif prefix != "REA_VLM" and base == cfg.base_url and key == cfg.api_key:
                 cfg.models += [m for m in models if m not in cfg.models]
         return cfg
@@ -162,7 +168,10 @@ class VLMClient:
             h.update(hashlib.sha1(p.read_bytes()).digest())
         key = h.hexdigest()
         if self.cache_dir and (self.cache_dir / f"{key}.json").is_file():
-            return json.loads((self.cache_dir / f"{key}.json").read_text(encoding="utf-8"))
+            try:
+                return json.loads((self.cache_dir / f"{key}.json").read_text(encoding="utf-8"))
+            except ValueError:
+                pass  # unreadable cache file is a miss
         if self.gave_up:
             raise RuntimeError("VLM skipped: service failed on every model for earlier requests")
         content = [{"type": "image_url", "image_url": {"url": _data_uri(p, mime)}} for p, mime in media]
@@ -177,7 +186,7 @@ class VLMClient:
                     out["_model"] = model
                     out["_seconds"] = round(time.time() - t, 1)
                     if self.cache_dir:
-                        (self.cache_dir / f"{key}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+                        write_json(self.cache_dir / f"{key}.json", out)
                     self.dead_requests = 0
                     with self._lock:  # shots run in a thread pool
                         if model in self.models and self.models[0] != model:

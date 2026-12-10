@@ -66,3 +66,10 @@ def test_isolated_sfx_in_silence(tmp_path):
     ts = [e["t"] for e in a["sfx"]["events"]]
     assert all(any(abs(t - t0) < 0.08 for t in ts) for t0 in (1.0, 2.5, 4.0)), ts
     assert not a["music"]["present"]
+
+
+def test_tts_voice_keeps_voice_and_style():
+    from rea_video.audio import merge_audio_with_vlm
+    w = {"narration": {"type": "tts", "voice": "female 20s", "style": "fast"}}
+    what = merge_audio_with_vlm({"has_audio": True, "voice": {"present": True}}, w)["plan"][0]["what"]
+    assert "female 20s" in what and "fast" in what

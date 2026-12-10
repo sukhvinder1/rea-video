@@ -5,15 +5,12 @@ it. YuNet also fires on cartoon / plush / illustrated faces: a face means "a cha
 from __future__ import annotations
 
 import logging
-import os
-import urllib.request
-import uuid
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from .util import sha256_file
+from .util import fetch_verified
 
 LOG = logging.getLogger(__name__)
 MODEL_NAME = "face_detection_yunet_2023mar.onnx"
@@ -25,28 +22,14 @@ MIN_AREA = 0.02  # a face must cover >= 2% of the frame to count
 _DET = None  # cv2.FaceDetectorYN | "haar" cascade | False (unavailable)
 
 
-def _models_dir() -> Path:
-    return Path(os.getenv("REA_VIDEO_MODELS", str(Path.home() / ".cache/rea-video/models"))).expanduser()
-
-
 def _ensure_model() -> Path | None:
-    p = _models_dir() / MODEL_NAME
-    if p.is_file() and sha256_file(p) == MODEL_SHA256:
-        return p
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(f"{p.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.part")
+    from .stems import models_dir
+
     try:
-        LOG.info("downloading face model %s -> %s", MODEL_NAME, p)
-        urllib.request.urlretrieve(MODEL_URL, tmp)
-        if sha256_file(tmp) != MODEL_SHA256:
-            raise OSError("checksum mismatch")
-        tmp.replace(p)
-        return p
+        return fetch_verified(MODEL_URL, models_dir() / MODEL_NAME, MODEL_SHA256)
     except Exception as exc:  # offline: fall back to Haar if this OpenCV has it
         LOG.warning("face model download failed (%s); face detection falls back to Haar or is skipped", str(exc)[:120])
         return None
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 def _detector():

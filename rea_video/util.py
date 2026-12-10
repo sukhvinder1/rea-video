@@ -23,7 +23,9 @@ def write_json(path: Path, data: Any, compact: bool = False) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = (json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=_json_default) if compact
             else json.dumps(data, ensure_ascii=False, indent=2, default=_json_default))
-    path.write_text(text + "\n", encoding="utf-8")
+    tmp = path.with_suffix(".tmp")  # write then rename, so Ctrl-C never leaves a half file
+    tmp.write_text(text + "\n", encoding="utf-8")
+    os.replace(tmp, path)
     return path
 
 
@@ -76,6 +78,27 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def fetch_verified(url: str, path: Path, sha256: str, force: bool = False) -> Path:
+    """Download url to path once, checking sha256; a cached file with the right checksum is reused."""
+    import urllib.request
+    import uuid
+
+    if not force and path.is_file() and sha256_file(path) == sha256:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    LOG.info("downloading %s -> %s", path.name, path)
+    # per-process temp name: several decompose runs may download at the same time
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.part")
+    try:
+        urllib.request.urlretrieve(url, tmp)
+        if sha256_file(tmp) != sha256:
+            raise OSError(f"checksum mismatch for {path.name} ({tmp.stat().st_size} bytes); delete it and retry")
+        tmp.replace(path)  # atomic: readers see the old file or the complete new one
+    finally:
+        tmp.unlink(missing_ok=True)
+    return path
 
 
 def load_env_files(paths: Iterable[str | Path]) -> list[str]:

@@ -199,7 +199,7 @@ def detect_shots(track: FrameTrack, min_shot_s: float = 0.35, cut_threshold: flo
                 if resid < 0.20 and not _steady_morph(track.thumbs, i, k) and not _motion_explains(A, B):
                     cand.append((i, resid, far))
             cand.sort(key=lambda t: t[1])
-            for i, resid, far in cand:
+            for i, resid, _far in cand:
                 if all(abs(i - bnd) > 2 * k for bnd in boundaries):
                     boundaries[i] = ("dissolve", round(1 - resid, 3))
 

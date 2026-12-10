@@ -21,7 +21,7 @@ dependencies = [
 # rapidocr 会顺带装 opencv-python（带 GUI 的那套），和上面的 headless 抢同一个 cv2 目录；
 # scripts/install_skill.sh 装完会删掉它、重装 headless。手动安装见 setup.md。
 ocr = ["rapidocr-onnxruntime>=1.3,<2"]
-dev = ["pytest>=7", "jsonschema>=4"]
+dev = ["pytest>=7", "jsonschema>=4", "ruff>=0.17", "mypy>=2.4"]
 
 [project.scripts]
 rea-video = "rea_video.cli:main"
@@ -34,3 +34,56 @@ rea_video = ["capabilities/*.yaml", "capabilities/*.json", "capabilities/*.md", 
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["F", "B", "RUF034", "RUF021"]
+
+[tool.ruff.lint.per-file-ignores]
+# baseline: zip() without strict= already in these files; new files get B905
+"rea_video/aspects/editing.py" = ["B905"]
+"rea_video/aspects/lighting.py" = ["B905"]
+"rea_video/evaluate.py" = ["B905"]
+"rea_video/motion.py" = ["B905"]
+"rea_video/pipeline.py" = ["B905"]
+"rea_video/production.py" = ["B905"]
+"rea_video/shots.py" = ["B905"]
+"rea_video/sound_source.py" = ["B905"]
+
+[tool.mypy]
+files = ["rea_video"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+# baseline: modules with type errors on 12-09; new modules and the rest are checked
+[[tool.mypy.overrides]]
+module = [
+  "rea_video.aspects",
+  "rea_video.aspects.base",
+  "rea_video.aspects.camera",
+  "rea_video.aspects.editing",
+  "rea_video.aspects.framing",
+  "rea_video.aspects.grade",
+  "rea_video.aspects.lighting",
+  "rea_video.assets",
+  "rea_video.audio",
+  "rea_video.classify",
+  "rea_video.entities",
+  "rea_video.evaluate",
+  "rea_video.faces",
+  "rea_video.features",
+  "rea_video.integrations.capsule_cinema",
+  "rea_video.memory",
+  "rea_video.motion",
+  "rea_video.overlay",
+  "rea_video.packaging",
+  "rea_video.pipeline",
+  "rea_video.plan",
+  "rea_video.production",
+  "rea_video.review",
+  "rea_video.shots",
+  "rea_video.sound_source",
+  "rea_video.stems",
+  "rea_video.visual",
+  "rea_video.vlm",
+]
+ignore_errors = true
