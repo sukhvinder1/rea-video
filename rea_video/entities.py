@@ -37,7 +37,7 @@ def clean_cast(raw) -> dict:
     if not isinstance(raw, dict):
         return {}
     chars, scenes, props = [], [], []
-    for i, c in enumerate(raw.get("characters") or []):
+    for c in raw.get("characters") or []:
         if not isinstance(c, dict) or not (_s(c, "name") or _s(c, "look")):
             continue
         kind = c.get("kind") if c.get("kind") in _KINDS else "other"

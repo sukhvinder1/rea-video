@@ -220,7 +220,7 @@ def decompose(video: str | Path, out_dir: str | Path, *, use_vlm: bool = False, 
                 fallback = None
                 try:
                     raw = client.ask_json(prompt, media)
-                except Exception as exc:  # keep going; deterministic result stands
+                except Exception as exc:  # noqa: F841  (false positive: exc is reassigned and used below) keep going; deterministic result stands
                     raw = None
                     if cfg.media == "both":
                         try:

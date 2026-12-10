@@ -65,7 +65,7 @@ def test_flash_cut_and_light_shot_not_a_fade(tmp_path):
         cv2.circle(f, (100, 180), 40, (200, 200, 60), -1)
         f = cv2.addWeighted(f, 1.0, np.full_like(f, 160), max(0.0, 1 - i / 6), 0)
         frames.append(f)
-    for i in range(30):  # hard cut to a white page with a title: a shot, not a fade through white
+    for _ in range(30):  # hard cut to a white page with a title: a shot, not a fade through white
         f = np.full((360, 200, 3), 255, np.uint8)
         cv2.putText(f, "TITLE", (40, 60), cv2.FONT_HERSHEY_SIMPLEX, 1, (40, 40, 40), 2)
         frames.append(f)

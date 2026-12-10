@@ -11,7 +11,7 @@ import json
 from ..i18n import T, semi
 
 from . import framing, camera, lighting, grade, editing, fmt  # noqa: F401  (registration order matters)
-from .base import FILMED, PHOTOGRAPHIC, REGISTRY, ShotCtx, get
+from .base import PHOTOGRAPHIC, REGISTRY, ShotCtx, get
 from .subject import subject
 
 __all__ = ["REGISTRY", "measure_shot", "finalize", "prompt_block", "review_template", "review_guide", "clean_answers",

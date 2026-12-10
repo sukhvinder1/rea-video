@@ -1,5 +1,4 @@
 """New coverage: 2D animation / stop motion, AI edits on filmed shots, colour grade, more lighting set-ups."""
-import cv2
 import numpy as np
 
 from rea_video.aspects.grade import frame_grade, words

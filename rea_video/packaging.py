@@ -21,7 +21,7 @@ Everything here is deterministic and best effort: styles and animations are meas
 or the agent's look at the frames still settles fine typography (font family) and odd cases."""
 from __future__ import annotations
 
-from .i18n import LangDict, T, join, semi
+from .i18n import LangDict, T, join
 
 import re
 from difflib import SequenceMatcher
@@ -893,7 +893,7 @@ def find_stickers(small: np.ndarray, dstep: float, cuts: list[float], cues: list
         bx = s_["bbox"]
         x_, y_, w_, h_ = s_["_cells"]
         # slivers along the frame edge are motion / crop artefacts, not something pasted on
-        if min(w_, h_) < 2 or (x_ == 0 or y_ == 0 or x_ + w_ >= gw or y_ + h_ >= gh) and min(w_ / gw, h_ / gh) < 0.15:
+        if min(w_, h_) < 2 or ((x_ == 0 or y_ == 0 or x_ + w_ >= gw or y_ + h_ >= gh) and min(w_ / gw, h_ / gh) < 0.15):
             continue
         covered = 0.0
         for c in cues:

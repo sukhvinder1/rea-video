@@ -11,7 +11,7 @@ numpy only (no librosa/scipy):
 - edit: do cuts land on beats / onsets?"""
 from __future__ import annotations
 
-from .i18n import LangDict, T, join, semi
+from .i18n import LangDict, T, semi
 
 import numpy as np
 
@@ -375,7 +375,7 @@ def analyze_audio(path: str, cut_times: list[float] | None = None, visual_marks:
                        "source": "deterministic", "confidence": "low"})
     # dense click runs = typing / UI clicks
     ts = np.array([e["t"] for e in events])
-    for i, e in enumerate(events):
+    for e in events:
         if e["type"] in ("click", "pop", "hit") and ((np.abs(ts - e["t"]) < 0.6).sum() >= 4):
             e["type"] = "typing"
     marks = sorted(set((cut_times or []) + (visual_marks or [])))
